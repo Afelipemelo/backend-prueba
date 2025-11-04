@@ -4,10 +4,7 @@ import com.andresmelo.products_service.entity.Product;
 
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component
 public class ProductMapper {
@@ -56,7 +53,7 @@ public class ProductMapper {
     }
 
     @SuppressWarnings("unchecked")
-    public JsonApiResource<?> toCollectionResource(List<ProductResponseDTO> content, int page, int size, long totalElements) {
+    public JsonApiResource<?> toCollectionResource(List<ProductResponseDTO> content, int page, int size, long totalElements, int totalPages) {
 
         List<JsonApiResource.DataAttributes<ProductResponseDTO>> dataList = content.stream()
                 .map(dto -> JsonApiResource.DataAttributes.<ProductResponseDTO>builder()
@@ -66,11 +63,11 @@ public class ProductMapper {
                         .build())
                 .toList();
 
-        Map<String, Object> metaData = Map.of(
-                "page", page,
-                "size", size,
-                "total", totalElements
-        );
+        Map<String, Object> metaData = new HashMap<>();
+        metaData.put("page", page);
+        metaData.put("size", size);
+        metaData.put("total_elements", totalElements);
+        metaData.put("total_pages", totalPages);
 
         return JsonApiResource.builder()
                 .data(dataList)

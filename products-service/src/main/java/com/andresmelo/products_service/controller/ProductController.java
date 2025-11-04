@@ -48,11 +48,13 @@ public class ProductController {
 
         Page<ProductResponseDTO> pageProducts = productService.list(PageRequest.of(page, size));
 
+        int totalPage = pageProducts.getTotalPages();
         JsonApiResource<?> response = productMapper.toCollectionResource(
                 pageProducts.getContent(),
                 page,
                 size,
-                pageProducts.getTotalElements()
+                pageProducts.getTotalElements(),
+                totalPage
         );
 
         return ResponseEntity.ok().body(response);
