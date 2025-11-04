@@ -75,8 +75,7 @@ public class ProductController {
             description = "Requiere la cabecera X-API-KEY. Crea un nuevo recurso y lo devuelve en formato JSON:API con status 201."
     )
     @PostMapping(consumes = "application/vnd.api+json", produces = "application/vnd.api+json")
-    public ResponseEntity<JsonApiResource<ProductResponseDTO>> createProduct(
-            @Valid @RequestBody ProductRequestWrapper request) {
+    public ResponseEntity<JsonApiResource<ProductResponseDTO>> createProduct( @Valid @RequestBody ProductRequestWrapper request) {
         ProductRequestDTO productRequest = request.getData().getAttributes();
 
         ProductResponseDTO productResponse = productService.create(productRequest);
@@ -107,18 +106,4 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<JsonApiResource> handleValidationExceptions(MethodArgumentNotValidException ex) {
-        List<ErrorDetail> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> ErrorDetail.builder()
-                        .status("400")
-                        .code(error.getField())
-                        .title("Error de Validación")
-                        .detail(error.getDefaultMessage() != null ? error.getDefaultMessage() : "Campo inválido")
-                        .build())
-                .collect(Collectors.toList());
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(JsonApiResource.builder().errors(errors).build());
-    }
 }

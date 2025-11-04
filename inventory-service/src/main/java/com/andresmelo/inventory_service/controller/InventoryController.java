@@ -56,8 +56,7 @@ public class InventoryController {
             consumes = "application/json",
             produces = "application/vnd.api+json")
     @ResponseStatus(HttpStatus.OK)
-    public JsonApiResource updateInventory(@PathVariable Long productId,
-                                           @Valid @RequestBody JsonApiResource request) {
+    public JsonApiResource updateInventory(@PathVariable Long productId, @Valid @RequestBody JsonApiResource request) {
         Integer quantityChange = request.getData().getAttributes().getStockChange();
         if (quantityChange == null) {
             throw new IllegalArgumentException("El campo quantity_change es requerido en la solicitud.");

@@ -1,25 +1,24 @@
 package com.andresmelo.products_service.config;
 
-import java.io.IOException;
-import jakarta.servlet.Filter;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.FilterConfig;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE) // ¡Muy importante para ganar al filtro de seguridad!
 public class CorsConfig implements Filter {
 
+    // 1. Lee los orígenes como un Array
     @Value("${app.cors.allowed-origins}")
-    private String allowedOrigin;
+    private String[] allowedOrigins;
 
     public CorsConfig() {
     }
@@ -29,17 +28,32 @@ public class CorsConfig implements Filter {
         HttpServletResponse response = (HttpServletResponse) res;
         HttpServletRequest request = (HttpServletRequest) req;
 
-        response.setHeader("Access-Control-Allow-Origin", allowedOrigin.split(",")[0]);
+        // --- INICIO DE LA CORRECCIÓN ---
+        // Comprueba de dónde viene la petición
+        String originHeader = request.getHeader("Origin");
+        List<String> originsList = Arrays.asList(allowedOrigins);
 
-        response.setHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS, DELETE");
+        // 2. Comprueba si el origen de la petición SÍ está en tu lista de permitidos
+        if (originsList.contains(originHeader)) {
+            response.setHeader("Access-Control-Allow-Origin", originHeader);
+        }
+        // --- FIN DE LA CORRECCIÓN ---
+
+        response.setHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS, DELETE, PATCH");
         response.setHeader("Access-Control-Max-Age", "3600");
-        response.setHeader("Access-Control-Allow-Headers", request.getHeader("Access-Control-Request-Headers"));
+
+        // 3. Sé explícito con los headers que permites (incluyendo tu X-API-Key)
+        response.setHeader("Access-Control-Allow-Headers",
+                "Content-Type, Authorization, X-API-Key, Access-Control-Request-Headers, Origin");
+
         response.setHeader("Access-Control-Allow-Credentials", "true");
 
+        // 4. Tu lógica de OPTIONS (que estaba perfecta)
+        // Esto responde OK a la petición "preflight" ANTES de que llegue al filtro de seguridad
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             response.setStatus(HttpServletResponse.SC_OK);
         } else {
-            chain.doFilter(req, res);
+            chain.doFilter(req, res); // Deja pasar las peticiones GET, POST, etc.
         }
     }
 

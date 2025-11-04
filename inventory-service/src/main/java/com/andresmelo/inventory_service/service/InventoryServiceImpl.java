@@ -16,7 +16,6 @@ import java.time.Instant;
 @Service
 public class InventoryServiceImpl implements InventoryService {
 
-    @Autowired
     private final InventoryRepository inventoryRepository;
 
     private final ProductServiceClient productClient;
@@ -29,11 +28,8 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     public InventoryDto getInventory(Long productId) {
-        try {
-            productClient.getProductById(productId);
-        } catch (Exception e) {
-            throw new ProductServiceUnavailableException("fallo al conectar con el servicio de productos " + e.getMessage());
-        }
+        productClient.getProductById(productId);
+
         Inventory entity = inventoryRepository.findByProductId(productId)
                 .orElseThrow(() -> new InventoryNotFoundException("Inventario del producto con id: " + productId + "no encontrado."));
         return InventoryMapper.toDto(entity);
@@ -42,6 +38,7 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional
     public InventoryDto updateInventory(Long productId, int quantityChange) {
+
         productClient.getProductById(productId);
         Inventory entity = inventoryRepository.findByProductId(productId)
                 .orElseThrow(() -> new InventoryNotFoundException("Inventario no encontrado."));

@@ -41,7 +41,7 @@ public class ProductServiceClient {
             if (ex.getStatusCode().is4xxClientError()) {
                 throw new ProductNotFoundException("Error del cliente al consultar el producto: " + ex.getStatusText());
             }
-            throw new ProductServiceUnavailableException("El servicio de productos retornó un error 5xx o de red.");
+            throw new ProductServiceUnavailableException("El servicio de productos retornó un error 500 o de red.");
 
         } catch (WebClientRequestException | IllegalStateException ex) {
             throw new ProductServiceUnavailableException("Timeout o error de conexión al consultar el servicio de productos.");
