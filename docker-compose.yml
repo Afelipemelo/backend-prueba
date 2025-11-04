@@ -1,0 +1,113 @@
+services:
+  # ===============================
+  # Base de datos de productos
+  # ===============================
+  postgres-products:
+    image: postgres:15-alpine
+    container_name: postgres-products
+    environment:
+      POSTGRES_DB: products_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: linkTic
+    ports:
+      - "5434:5432"
+    volumes:
+      - products_data:/var/lib/postgresql/data
+      - ./init/products-init.sql:/docker-entrypoint-initdb.d/products-init.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d products_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend-net
+
+  # ===============================
+  # Base de datos de inventario
+  # ===============================
+  postgres-inventory:
+    image: postgres:15-alpine
+    container_name: postgres-inventory
+    environment:
+      POSTGRES_DB: inventory_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: linkTic
+    ports:
+      - "5435:5432"
+    volumes:
+      - inventory_data:/var/lib/postgresql/data
+      - ./init/inventory-init.sql:/docker-entrypoint-initdb.d/inventory-init.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d inventory_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend-net
+
+  # ===============================
+  # Microservicio de productos
+  # ===============================
+  products-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: products
+    container_name: products-service
+    depends_on:
+      postgres-products:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-products:5432/products_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: linkTic
+      INTERNAL_API_KEY: my-secret-key
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-net
+
+  # ===============================
+  # Microservicio de inventario
+  # ===============================
+  inventory-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: inventory
+    container_name: inventory-service
+    depends_on:
+      products-service:
+        condition: service_started
+      postgres-inventory:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-inventory:5432/inventory_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: linkTic
+      PRODUCTS_API_URL: http://products-service:8081/api/products
+      PRODUCTS_API_KEY: my-secret-key
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-net
+
+# ===============================
+# Volúmenes y red
+# ===============================
+volumes:
+  products_data:
+  inventory_data:
+
+networks:
+  backend-net:
